@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.23
+- Fixed: a wipe (or other duty) line could play after you'd already left the duty, voiced by a friend
+  who wasn't even in it. Duty lines are now dropped once you leave, and party moments (duty start,
+  wipe, clears, tank deaths, clutch saves, big pulls) only pick from your own party.
+
 ## 0.9.22
 - New setting **Turn off in PvP** (Settings > Playback, on by default): no lines in Frontline,
   Crystalline Conflict, Rival Wings or the Wolves' Den.

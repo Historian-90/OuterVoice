@@ -171,14 +171,14 @@ public sealed class EventWatcher : IDisposable
         QueueShared(deathsThisDuty == 0 ? "duty_complete_clean" : "duty_complete", TimeSpan.Zero, TimeSpan.FromSeconds(15));
 
     /// <summary>Duty moments waiting to be said: what, not before when, and until when to keep trying.</summary>
-    private readonly List<(string Event, DateTime NotBefore, DateTime Until)> pendingShared = new();
+    private readonly List<(string Event, DateTime NotBefore, DateTime Until, uint Territory)> pendingShared = new();
     private DateTime nextSharedRetry;
 
     private void QueueShared(string eventName, TimeSpan delay, TimeSpan window)
     {
         var now = DateTime.UtcNow;
         pendingShared.RemoveAll(p => p.Event == eventName);
-        pendingShared.Add((eventName, now + delay, now + delay + window));
+        pendingShared.Add((eventName, now + delay, now + delay + window, Plugin.ClientState.TerritoryType));
     }
 
     /// <summary>
@@ -192,8 +192,14 @@ public sealed class EventWatcher : IDisposable
         for (var i = pendingShared.Count - 1; i >= 0; i--)
         {
             var p = pendingShared[i];
+            // Left the duty (or zoned) before it could be said: it belongs to that place, drop it.
+            if (Plugin.ClientState.TerritoryType != p.Territory)
+            {
+                pendingShared.RemoveAt(i);
+                continue;
+            }
             if (now < p.NotBefore) continue;
-            if (SayShared(p.Event))
+            if (SayShared(p.Event, partyOnly: true))
             {
                 pendingShared.RemoveAt(i);
             }
@@ -279,7 +285,7 @@ public sealed class EventWatcher : IDisposable
                 if (byId.TryGetValue(m.EntityId, out var dead))
                     Say(dead, "self_death");
                 else if (m.IsTank)
-                    SayShared("tank_death");
+                    SayShared("tank_death", partyOnly: true);
             }
             if (prevHp > 0 && m.Hp == 0) deadSeen.Add(m.EntityId);
             else if (m.Hp > 0) deadSeen.Remove(m.EntityId);
@@ -294,7 +300,7 @@ public sealed class EventWatcher : IDisposable
             else if (lowHpSince.TryGetValue(m.EntityId, out var since))
             {
                 if (m.Hp > 0 && frac > ClutchHigh && now - since <= ClutchWindow)
-                    SayShared("clutch_save", healersOnly: true);
+                    SayShared("clutch_save", healersOnly: true, partyOnly: true);
                 if (m.Hp == 0 || frac > ClutchHigh || now - since > ClutchWindow)
                     lowHpSince.Remove(m.EntityId);
             }
@@ -1517,7 +1523,7 @@ public sealed class EventWatcher : IDisposable
 
         var big = bigPullSince.HasValue && now - bigPullSince.Value >= BigPullHold;
         if (big && !wasBigPull)
-            SayShared("big_pull");
+            SayShared("big_pull", partyOnly: true);
         wasBigPull = big;
     }
 
@@ -1543,12 +1549,18 @@ public sealed class EventWatcher : IDisposable
     /// Shared events get exactly one speaker. Every player's plugin sorts the same voiced party
     /// members the same way and uses the same server-time window, so they all pick the same one.
     /// </summary>
-    private bool SayShared(string eventName, bool healersOnly = false)
+    /// <param name="partyOnly">
+    /// Party moments (duty start, wipe, clears, tank deaths...): only you and your party can be picked,
+    /// not friends who just happen to be standing nearby.
+    /// </param>
+    private bool SayShared(string eventName, bool healersOnly = false, bool partyOnly = false)
     {
         var me = Plugin.ObjectTable.LocalPlayer;
         if (me == null) return false;
 
+        var party = partyOnly ? Plugin.PartyList.Select(m => m.EntityId).Append(me.EntityId).ToHashSet() : null;
         var candidates = Actors(me)
+            .Where(a => party == null || party.Contains(a.EntityId))
             .Where(a => a.Pack.LinesFor(a.Job, eventName).Count > 0 || FindVariant(a, eventName) != null)
             .Where(a => !healersOnly || IsHealerJob(a.Job))
             .Where(a => WorldState.PoseOf(a.Obj) != WorldState.Pose.Lying) // asleep: someone else speaks
