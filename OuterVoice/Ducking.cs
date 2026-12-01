@@ -52,6 +52,9 @@ public sealed class Ducking : IDisposable
         lastTick = now;
 
         var cfg = plugin.Configuration;
+        // Alt-tabbed away with the game set to go quiet in the background: cut the line off too.
+        if (plugin.Player.IsPlaying && cfg.FollowGameVolume && Speaker.GameSilentInBackground())
+            plugin.Speaker.Silence();
         if (plugin.Player.IsPlaying) lastPlaying = now;
         var want = cfg.DuckGameAudio && now - lastPlaying < HoldAfterLine ? 1.0 : 0.0;
         if (want == 0 && level == 0) return;

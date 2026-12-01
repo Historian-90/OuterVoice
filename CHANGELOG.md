@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.24
+- Voices now go quiet when the game isn't the active window, if the game is set not to play sound
+  in the background (System Configuration > Sound, for all sound or for Voice). A line that's playing
+  stops as soon as you alt-tab away.
+
 ## 0.9.23
 - Fixed: a wipe (or other duty) line could play after you'd already left the duty, voiced by a friend
   who wasn't even in it. Duty lines are now dropped once you leave, and party moments (duty start,

@@ -360,7 +360,9 @@ Turn it off on the Settings page if you prefer.
 
 Voices play through Windows directly rather than through the game's sound channels. By default
 they follow the game's **Master** and **Voice** volume (and go silent when either is muted); turn
-that off on the Settings page if you'd rather control them separately. The plugin's own Volume
+that off on the Settings page if you'd rather control them separately. They also follow the game's
+**"Play sound when window is not active"** setting (System Configuration > Sound): if the game goes quiet
+when you alt-tab away, so do the voices. The plugin's own Volume
 slider and per-friend volumes apply on top.
 
 While a line plays, the game's music and sound effects fade down a little so quiet lines are easy to

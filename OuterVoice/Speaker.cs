@@ -97,6 +97,11 @@ public sealed class Speaker
             LastDrop = !cfg.Enabled ? "the plugin is off" : "a cutscene, dialogue or loading screen just ended";
             return null; // off, or a cutscene / dialogue / loading screen: drop it, don't queue it
         }
+        if (!force && cfg.FollowGameVolume && GameSilentInBackground())
+        {
+            LastDrop = "the game is in the background and set not to play sound there";
+            return null;
+        }
         if (!force && cfg.OffInPvp && Plugin.ClientState.IsPvP)
         {
             LastDrop = "PvP (Settings > Playback)";
@@ -205,6 +210,20 @@ public sealed class Speaker
     public void Silence()
     {
         plugin.Player.Stop();
+    }
+
+    /// <summary>
+    /// True while the game window isn't active and the game is set not to play sound in the
+    /// background (System Configuration > Sound: "Play sound when window is not active", for all
+    /// sound or for Voice). The game goes quiet then, so voices do too.
+    /// </summary>
+    public static unsafe bool GameSilentInBackground()
+    {
+        var fw = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework.Instance();
+        if (fw == null || !fw->WindowInactive) return false;
+        var always = Plugin.GameConfig.TryGet(SystemConfigOption.IsSoundAlways, out uint a) ? a : 1u;
+        var voiceAlways = Plugin.GameConfig.TryGet(SystemConfigOption.IsSoundVoiceAlways, out uint v) ? v : 1u;
+        return always == 0 || voiceAlways == 0;
     }
 
     /// <summary>Plays one specific line of any pack (Replies page preview).</summary>

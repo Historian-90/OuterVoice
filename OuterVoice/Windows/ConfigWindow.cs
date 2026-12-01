@@ -166,7 +166,9 @@ public sealed partial class ConfigWindow : Window
                 cfg.FollowGameVolume = follow;
                 cfg.Save();
             }
-            HelpMarker("Voices get quieter with the game's Master and Voice sliders, and go silent when either is muted.");
+            HelpMarker("Voices get quieter with the game's Master and Voice sliders, and go silent when either is muted.\n" +
+                       "They also go quiet when the game isn't the active window, if the game is set not to play sound " +
+                       "in the background (System Configuration > Sound).");
 
             var offPvp = cfg.OffInPvp;
             if (ImGui.Checkbox("Turn off in PvP", ref offPvp))
