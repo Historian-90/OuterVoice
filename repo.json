@@ -3,7 +3,7 @@
     "Author": "CJ",
     "Name": "Outer Voice",
     "InternalName": "OuterVoice",
-    "AssemblyVersion": "0.9.23.0",
+    "AssemblyVersion": "0.9.24.0",
     "Punchline": "Voiced lines for your character, and your friends', when things happen in duties.",
     "Description": "Give your character a voice. Record lines for events like raises, deaths, Kardia swaps, wipes and clears, then share your voice pack with friends: when you're in a party together, each of you hears the other's character speak too.\n\nOnly one voice plays at a time. Everything runs on your own machine by reading what the game already shows; nothing is sent while you play. Optional: if you subscribe to a friend's Dropbox or OneDrive link, the plugin downloads their pack from that service (and nothing else).",
     "ApplicableVersion": "any",
@@ -17,10 +17,10 @@
     ],
     "DalamudApiLevel": 15,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.23/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.23/latest.zip",
-    "DownloadLinkTesting": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.23/latest.zip",
-    "LastUpdate": 1795926666,
-    "Changelog": "- Fixed: a wipe (or other duty) line could play after you'd already left the duty, voiced by a friend\n  who wasn't even in it. Duty lines are now dropped once you leave, and party moments (duty start,\n  wipe, clears, tank deaths, clutch saves, big pulls) only pick from your own party."
+    "DownloadLinkInstall": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.24/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.24/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.24/latest.zip",
+    "LastUpdate": 1796160994,
+    "Changelog": "- Voices now go quiet when the game isn't the active window, if the game is set not to play sound\n  in the background (System Configuration > Sound, for all sound or for Voice). A line that's playing\n  stops as soon as you alt-tab away."
   }
 ]
