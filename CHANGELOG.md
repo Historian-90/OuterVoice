@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.25
+- The text pop-up now stays on screen for as long as the line's recording plays, so longer lines no
+  longer lose their pop-up halfway through. The Pop-up duration setting now applies to lines without
+  audio.
+
 ## 0.9.24
 - Voices now go quiet when the game isn't the active window, if the game is set not to play sound
   in the background (System Configuration > Sound, for all sound or for Voice). A line that's playing

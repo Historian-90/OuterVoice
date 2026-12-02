@@ -253,6 +253,7 @@ public sealed partial class ConfigWindow : Window
                     cfg.BattleTalkSeconds = secs;
                     cfg.Save();
                 }
+                HelpMarker("For lines without a recording. Lines with audio stay up for as long as the recording plays.");
 
             }
 

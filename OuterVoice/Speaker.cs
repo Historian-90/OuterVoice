@@ -197,7 +197,7 @@ public sealed class Speaker
         }
 
         if (!string.IsNullOrWhiteSpace(line.Text) && (line.AudioPath != null || cfg.TextWithoutAudio || force))
-            ShowText(VoicePack.CleanText(DisplayName(pack)), VoicePack.CleanText(line.Text), pack);
+            ShowText(VoicePack.CleanText(DisplayName(pack)), VoicePack.CleanText(line.Text), pack, length);
 
         if (!force)
             LineSpoken?.Invoke(pack, line, eventName, length, seed);
@@ -284,7 +284,11 @@ public sealed class Speaker
         }
     }
 
-    public void ShowText(string name, string text, VoicePack? pack = null)
+    /// <param name="audioLength">
+    /// How long the recording runs. The pop-up stays up that long (plus a moment), so it never vanishes
+    /// mid-line; lines without audio use the Pop-up duration setting.
+    /// </param>
+    public void ShowText(string name, string text, VoicePack? pack = null, TimeSpan audioLength = default)
     {
         var cfg = plugin.Configuration;
         switch (cfg.TextOutput)
@@ -303,7 +307,10 @@ public sealed class Speaker
             case TextOutput.BattleTalk:
                 // The speaker's own portrait (from their pack) if it's ready; 0 = a pop-up without a picture.
                 var portrait = plugin.Portraits.IconFor(pack ?? Pack) ?? 0u;
-                BattleTalk.Show(name, text, cfg.BattleTalkSeconds, portrait, (byte)Math.Clamp(cfg.BattleTalkStyle, 0, 255));
+                var seconds = audioLength > TimeSpan.Zero
+                    ? Math.Max(1.5f, (float)audioLength.TotalSeconds + 0.5f)
+                    : cfg.BattleTalkSeconds;
+                BattleTalk.Show(name, text, seconds, portrait, (byte)Math.Clamp(cfg.BattleTalkStyle, 0, 255));
                 break;
         }
     }
