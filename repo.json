@@ -3,7 +3,7 @@
     "Author": "CJ",
     "Name": "Outer Voice",
     "InternalName": "OuterVoice",
-    "AssemblyVersion": "0.9.26.0",
+    "AssemblyVersion": "0.9.27.0",
     "Punchline": "Voiced lines for your character, and your friends', when things happen in duties.",
     "Description": "Give your character a voice. Record lines for events like raises, deaths, Kardia swaps, wipes and clears, then share your voice pack with friends: when you're in a party together, each of you hears the other's character speak too.\n\nOnly one voice plays at a time. Everything runs on your own machine by reading what the game already shows; nothing is sent while you play. Optional: if you subscribe to a friend's Dropbox or OneDrive link, the plugin downloads their pack from that service (and nothing else).",
     "ApplicableVersion": "any",
@@ -17,10 +17,10 @@
     ],
     "DalamudApiLevel": 15,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.26/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.26/latest.zip",
-    "DownloadLinkTesting": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.26/latest.zip",
-    "LastUpdate": 1796430420,
-    "Changelog": "- New **Status** page (stethoscope icon): a live look at everything that decides whether a line\n  plays. It checks whether a line can play right now, where you are and your pose, how long you've\n  been standing still, the result of the last idle check, who's voiced nearby, and the last line that\n  did or didn't play (with the reason). **Copy snapshot** puts it all on the clipboard for\n  troubleshooting."
+    "DownloadLinkInstall": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.27/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.27/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Historian-90/OuterVoice/releases/download/v0.9.27/latest.zip",
+    "LastUpdate": 1796499683,
+    "Changelog": "- The Lines page has a new look. Events are now **moments**, sorted into five topics: **Combat** (job\n  abilities included), **Party & social**, **Places**, **World** and **Idle**. Cities, housing,\n  weather and time of day fold away so long lists stay tidy.\n- Moments you made sit in the topic they fit, marked with a pencil. Their **Category** box is now\n  **Shows under**: Automatic, a topic, or a group name of your own.\n- Filter chips replace the Show box: pick a job, or **No audio** to find lines still waiting for a\n  recording. **Unused** lines moved up there too.\n- One **+ Add a moment** button replaces + Add event and + New. Making your own is at the top of\n  its list.\n- Lines are now compact rows (play, text, and chips for jobs, weight and poses). Click one to edit it.\n  With a job picked, the page tells you how many lines it's hiding on other jobs.\n- Nothing about your pack changes, so friends on older versions hear everything as before."
   }
 ]
