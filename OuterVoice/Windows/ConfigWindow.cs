@@ -27,7 +27,7 @@ public sealed partial class ConfigWindow : Window
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
-    private enum Page { Lines, Pack, Friends, Settings, Replies }
+    private enum Page { Lines, Pack, Friends, Settings, Replies, Status }
 
     private static readonly string[] BoxStyleNames = ["Parchment", "Frosted", "Shadow", "Classic blue"];
     private static readonly int[] BoxStyleNumbers = [0, 6, 7, 9];
@@ -51,6 +51,7 @@ public sealed partial class ConfigWindow : Window
         RailButton(Page.Pack, FontAwesomeIcon.FolderOpen, "Voice Pack\nYour pack's folder and character, exporting and publishing.");
         RailButton(Page.Friends, FontAwesomeIcon.UserFriends, "Friends\nFriends' voice packs: links, updates, volume.");
         RailButton(Page.Settings, FontAwesomeIcon.Cog, "Settings\nVolume, pop-ups, chatter, homes, testing.");
+        RailButton(Page.Status, FontAwesomeIcon.Stethoscope, "Status\nWhat Outer Voice sees right now, and why a line did or didn't play.");
         ImGui.EndChild();
 
         ImGui.SameLine();
@@ -65,6 +66,7 @@ public sealed partial class ConfigWindow : Window
                 break;
             case Page.Friends: DrawFriends(); break;
             case Page.Replies: DrawReplies(); break;
+            case Page.Status: DrawStatus(); break;
             case Page.Settings: DrawSettings(); break;
         }
         ImGui.EndChild();

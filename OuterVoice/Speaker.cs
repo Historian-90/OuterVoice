@@ -81,6 +81,20 @@ public sealed class Speaker
     /// <summary>Why the last Trigger call said nothing (null when it spoke).</summary>
     public string? LastDrop { get; private set; }
 
+    /// <summary>For the Status page: the last line that didn't play (when, who, event, why).</summary>
+    public (DateTime At, string Who, string Event, string Why)? LastMiss { get; private set; }
+
+    /// <summary>For the Status page: the last line that played (when, who, event, text).</summary>
+    public (DateTime At, string Who, string Event, string Text)? LastPlayed { get; private set; }
+
+    /// <summary>When the last line started (for the pause between lines).</summary>
+    public DateTime LastLineAt => lastAnyLine;
+
+    /// <summary>The pause between lines in effect, in seconds.</summary>
+    public int GlobalPauseSeconds =>
+        plugin.Configuration.GlobalCooldownOverride >= 0 ? plugin.Configuration.GlobalCooldownOverride
+                                                          : Pack?.GlobalCooldownSeconds ?? 20;
+
     /// <summary>
     /// A line just started (not test plays): who, which line, the event, how long the clip is, and
     /// the shared seed. Replies listen to this.
@@ -89,6 +103,24 @@ public sealed class Speaker
 
     public Line? Trigger(VoicePack pack, string eventName, string job, long seed, bool force = false, bool? initial = null,
                          uint speakerEntityId = 0, Func<Line, bool>? lineFilter = null, bool isReply = false)
+    {
+        var line = TriggerCore(pack, eventName, job, seed, force, initial, speakerEntityId, lineFilter, isReply);
+        if (!force)
+        {
+            if (line == null)
+                LastMiss = (DateTime.Now, DisplayName(pack), EventLabel(pack, eventName), LastDrop ?? "unknown");
+            else
+                LastPlayed = (DateTime.Now, DisplayName(pack), EventLabel(pack, eventName), line.Text);
+        }
+        return line;
+    }
+
+    private static string EventLabel(VoicePack pack, string eventName) =>
+        pack.AllEvents().FirstOrDefault(e => e.Name == eventName)?.Label ??
+        (VoicePack.IsReplyEvent(eventName) ? "Reply" : eventName);
+
+    private Line? TriggerCore(VoicePack pack, string eventName, string job, long seed, bool force, bool? initial,
+                              uint speakerEntityId, Func<Line, bool>? lineFilter, bool isReply)
     {
         var cfg = plugin.Configuration;
         LastDrop = null;

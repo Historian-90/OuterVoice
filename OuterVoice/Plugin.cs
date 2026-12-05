@@ -56,6 +56,9 @@ public sealed class Plugin : IDalamudPlugin
     public FileDialogManager FileDialogs { get; } = new();
 
     private readonly EventWatcher watcher;
+
+    /// <summary>Live state for the Status page.</summary>
+    public EventWatcher.LiveStatus Status => watcher.Status;
     private readonly WindowSystem windowSystem = new("OuterVoice");
     private readonly ConfigWindow configWindow;
 

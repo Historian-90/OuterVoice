@@ -85,6 +85,22 @@ public sealed class EventWatcher : IDisposable
     /// </summary>
     public static bool Suppressed { get; private set; }
 
+    /// <summary>Live state for the Status page (updated every tick).</summary>
+    public sealed class LiveStatus
+    {
+        public string State = "Starting up";
+        public bool Busy;
+        public TimeSpan StillFor;
+        public WorldState.Pose Pose;
+        public List<string> Voices = new();
+        public string IdleResult = "No idle check yet.";
+        public DateTime IdleCheckedAt;
+        public int PendingDutyLines;
+        public string? PendingReply;
+    }
+
+    public LiveStatus Status { get; } = new();
+
     private DateTime suppressedUntil;
     private static readonly TimeSpan SceneGrace = TimeSpan.FromSeconds(3);
 
@@ -232,6 +248,7 @@ public sealed class EventWatcher : IDisposable
             // Forget what we'd seen, so changes that happened during the scene aren't treated as
             // new events afterwards (no backlog of lines when it ends).
             ResetTransientState();
+            Status.State = "In a cutscene, NPC dialogue or loading screen (nothing plays)";
             return;
         }
         if (Suppressed && now >= suppressedUntil)
@@ -247,6 +264,17 @@ public sealed class EventWatcher : IDisposable
         currentPlace = WorldState.CurrentPlace();
         CheckParty(now, me);
         var actors = me == null ? new List<Actor>() : Actors(me);
+        Status.Busy = busy;
+        Status.StillFor = now - lastBusy;
+        Status.Pose = WorldState.PoseOf(me);
+        Status.Voices = actors.Select(a => $"{speaker.DisplayName(a.Pack)} ({a.CharacterId}) on {a.Job}").ToList();
+        Status.PendingDutyLines = pendingShared.Count;
+        Status.PendingReply = pendingReply is { } pr ? $"{pr.Replier}, due {Math.Max(0, (pr.Due - now).TotalSeconds):0.0} s" : null;
+        Status.State = me == null ? "Not logged in"
+            : actors.Count == 0 ? $"No voices here: your pack has no lines for {JobAbbrev(me.ClassJob.RowId) ?? "this job"} " +
+                                  "(and no Every job lines), and no friends with packs are nearby"
+            : Suppressed ? "Just after a cutscene or loading screen (quiet for a moment)"
+            : "Running";
         if (me == null || actors.Count == 0)
         {
             ResetTransientState();
@@ -1055,11 +1083,21 @@ public sealed class EventWatcher : IDisposable
         var minute = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework.GetServerTime() / 60;
         if (minute == lastIdleMinute) return;
         lastIdleMinute = minute;
-        if (busy) return;
+        Status.IdleCheckedAt = DateTime.Now;
+        if (busy)
+        {
+            Status.IdleResult = "Skipped: in combat or in a duty.";
+            return;
+        }
 
         var cfg = Plugin.Instance.Configuration;
-        if (cfg.IdleFrequency == IdleFrequency.Off) return; // you've switched idle chatter off
+        if (cfg.IdleFrequency == IdleFrequency.Off)
+        {
+            Status.IdleResult = "Skipped: idle lines are Off (Settings > Chatter).";
+            return; // you've switched idle chatter off
+        }
         var myId = Plugin.ObjectTable.LocalPlayer?.EntityId;
+        Status.IdleResult = "Nobody here has idle lines.";
 
         foreach (var actor in actors.OrderBy(a => a.CharacterId, StringComparer.OrdinalIgnoreCase))
         {
@@ -1069,11 +1107,32 @@ public sealed class EventWatcher : IDisposable
             var chance = IdleChance(freq);
             if (chance == 0) continue;
             if (!isMe && (actor.Obj == null || actor.Obj.StatusFlags.HasFlag(StatusFlags.InCombat))) continue;
-            if (StillFor(actor) < TimeSpan.FromMinutes(Math.Max(1, minutes))) continue;
-            if (Fnv1a($"idle|{actor.CharacterId.ToLowerInvariant()}|{minute}") % 100 >= (ulong)chance) continue;
+            var still = StillFor(actor);
+            if (still < TimeSpan.FromMinutes(Math.Max(1, minutes)))
+            {
+                if (isMe) Status.IdleResult = $"You've been still {still.TotalMinutes:0.0} of the {Math.Max(1, minutes)} minutes needed.";
+                continue;
+            }
+            var roll = Fnv1a($"idle|{actor.CharacterId.ToLowerInvariant()}|{minute}") % 100;
+            if (roll >= (ulong)chance)
+            {
+                if (isMe) Status.IdleResult = $"Rolled {roll} (needs under {chance} on {freq}): no line this minute.";
+                continue;
+            }
             var pose = WorldState.PoseOf(actor.Obj);
-            if (pose == WorldState.Pose.Lying) continue;
-            if (Say(actor, "idle", idlePose: pose)) return;
+            if (pose == WorldState.Pose.Lying)
+            {
+                if (isMe) Status.IdleResult = "Roll succeeded, but you're lying down (nobody talks then).";
+                continue;
+            }
+            if (Say(actor, "idle", idlePose: pose))
+            {
+                Status.IdleResult = $"Played an idle line for {speaker.DisplayName(actor.Pack)} ({pose}).";
+                return;
+            }
+            if (isMe)
+                Status.IdleResult = $"Roll succeeded, but nothing played: {speaker.LastDrop ?? "unknown"}" +
+                                    (speaker.LastDrop == "no line to pick" ? $" (no idle lines ticked for {pose} on this job)" : "") + ".";
         }
     }
 

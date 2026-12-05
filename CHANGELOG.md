@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.26
+- New **Status** page (stethoscope icon): a live look at everything that decides whether a line
+  plays. It checks whether a line can play right now, where you are and your pose, how long you've
+  been standing still, the result of the last idle check, who's voiced nearby, and the last line that
+  did or didn't play (with the reason). **Copy snapshot** puts it all on the clipboard for
+  troubleshooting.
+
 ## 0.9.25
 - The text pop-up now stays on screen for as long as the line's recording plays, so longer lines no
   longer lose their pop-up halfway through. The Pop-up duration setting now applies to lines without

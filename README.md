@@ -26,7 +26,9 @@ After an update, a **What's new** window lists what changed. Open it any time fr
 ## Finding your way around
 
 The icons on the left switch pages: **Lines** (what your character says), **Replies** (answering
-friends' lines), **Voice Pack** (folder, character, sharing), **Friends** (friends' packs) and **Settings**.
+friends' lines), **Voice Pack** (folder, character, sharing), **Friends** (friends' packs), **Settings**
+and **Status** (what Outer Voice sees right now, and why a line did or didn't play; **Copy snapshot**
+copies it all for troubleshooting).
 
 ## Make your voice pack
 
