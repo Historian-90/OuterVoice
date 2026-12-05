@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.27
+- The Lines page has a new look. Events are now **moments**, sorted into five topics: **Combat** (job
+  abilities included), **Party & social**, **Places**, **World** and **Idle**. Cities, housing,
+  weather and time of day fold away so long lists stay tidy.
+- Moments you made sit in the topic they fit, marked with a pencil. Their **Category** box is now
+  **Shows under**: Automatic, a topic, or a group name of your own.
+- Filter chips replace the Show box: pick a job, or **No audio** to find lines still waiting for a
+  recording. **Unused** lines moved up there too.
+- One **+ Add a moment** button replaces + Add event and + New. Making your own is at the top of
+  its list.
+- Lines are now compact rows (play, text, and chips for jobs, weight and poses). Click one to edit it.
+  With a job picked, the page tells you how many lines it's hiding on other jobs.
+- Nothing about your pack changes, so friends on older versions hear everything as before.
+
 ## 0.9.26
 - New **Status** page (stethoscope icon): a live look at everything that decides whether a line
   plays. It checks whether a line can play right now, where you are and your pose, how long you've

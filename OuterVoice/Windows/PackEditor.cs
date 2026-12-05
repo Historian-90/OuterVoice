@@ -392,21 +392,34 @@ public sealed partial class ConfigWindow
 
     private string pickerSearch = string.Empty;
 
-    /// <summary>A searchable list of every event for this job, by category, with what triggers it.</summary>
+    /// <summary>
+    /// "+ Add a moment": make your own at the top, then a searchable list of every ready-made moment
+    /// for this job, by topic, with what triggers it.
+    /// </summary>
     private void DrawEventPicker(VoicePack pack, List<Line> jobLines)
     {
         if (!ImGui.BeginPopup("##eventpicker")) return;
 
+        if (ImGui.Selectable("Make your own moment...##pick_custom"))
+        {
+            CreateCustomEvent(pack, null);
+            ImGui.CloseCurrentPopup();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Build one from conditions: an emote, a buff, a Moodle, a place, the time, a player joining...");
+        ImGui.Separator();
+
         if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
-        ImGui.SetNextItemWidth(300);
-        ImGui.InputTextWithHint("##picksearch", "Search events...", ref pickerSearch, 64);
+        ImGui.SetNextItemWidth(460);
+        ImGui.InputTextWithHint("##picksearch", "Search ready-made moments...", ref pickerSearch, 64);
 
         var q = pickerSearch.Trim();
-        string Heading(KnownEvents.Info e) =>
-            e.IsCustom ? $"Your events: {e.Category}"
-            : e.Jobs != null ? "Job abilities"
-            : e.Group != null ? $"{e.Category} > {e.Group}"
-            : e.Category ?? KnownEvents.CommonCategories[0];
+        string Heading(KnownEvents.Info e)
+        {
+            var (topic, group) = TopicOf(pack, e);
+            if (e.IsCustom) return $"{topic}: made by you";
+            return group != null ? $"{topic} > {group}" : e.Jobs != null ? $"{topic} > Job abilities" : topic;
+        }
 
         var events = pack.AllEvents()
                          .Where(EventShown)
@@ -414,6 +427,8 @@ public sealed partial class ConfigWindow
                                      e.Label.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                                      e.Trigger.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                                      Heading(e).Contains(q, StringComparison.OrdinalIgnoreCase))
+                         .OrderBy(e => Array.IndexOf(Topics, TopicOf(pack, e).Topic))
+                         .ThenBy(e => e.IsCustom)
                          .ToList();
 
         ImGui.BeginChild("##picklist", new Vector2(460, 360));
@@ -433,20 +448,14 @@ public sealed partial class ConfigWindow
                     if (count == 0) AddLine(pack, ev.Name);
                     SelectEvent(ev.Name);
                     lineSearch = string.Empty;
+                    missingOnly = false;
                     ImGui.CloseCurrentPopup();
                 }
                 if (ImGui.IsItemHovered()) ImGui.SetTooltip(ev.Trigger);
             }
         }
         ImGui.EndChild();
-
-        if (ImGui.Button("+ New event"))
-        {
-            CreateCustomEvent(pack, null);
-            ImGui.CloseCurrentPopup();
-        }
-        ImGui.SameLine();
-        ImGui.TextColored(Muted, "Picking an event adds a first line for it (or jumps to it).");
+        ImGui.TextColored(Muted, "Picking a moment adds a first line for it (or jumps to it).");
         ImGui.EndPopup();
     }
 
@@ -461,7 +470,7 @@ public sealed partial class ConfigWindow
     private void CreateCustomEvent(VoicePack pack, KnownEvents.Info? variantOf)
     {
         var created = variantOf == null
-            ? new CustomEvent { Conditions = { new CustomCondition() } }
+            ? new CustomEvent { Name = "New moment", Conditions = { new CustomCondition() } }
             : new CustomEvent
             {
                 Name = $"{variantOf.Label} (variant)",
@@ -478,6 +487,7 @@ public sealed partial class ConfigWindow
         editingCustom.Add(created.Id);
         SelectEvent(created.Id);
         lineSearch = string.Empty;
+        missingOnly = false;
         Changed();
     }
 
@@ -486,13 +496,15 @@ public sealed partial class ConfigWindow
     {
         var job = DefaultJobFor(pack.AllEvents().FirstOrDefault(e => e.Name == eventName));
         if (!pack.Jobs.TryGetValue(job, out var lines)) pack.Jobs[job] = lines = new List<Line>();
-        lines.Add(new Line
+        var line = new Line
         {
             Id = pack.NextLineId(job, eventName),
             Event = eventName,
             Weight = 1,
             Job = job,
-        });
+        };
+        lines.Add(line);
+        openLines.Add(LineKey(line));
         Changed();
     }
 

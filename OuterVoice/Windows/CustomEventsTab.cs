@@ -422,11 +422,11 @@ public sealed partial class ConfigWindow
             Changed();
         }
 
-        // Typing edits a draft; the category is applied when you leave the box (or press Enter).
-        // Applying it per keystroke would move the event between groups mid-typing and drop focus.
+        // Typing edits a draft; the group is applied when you leave the box (or press Enter).
+        // Applying it per keystroke would move the moment between groups mid-typing and drop focus.
         var category = categoryDrafts.TryGetValue(ev.Id, out var draft) ? draft : ev.Category;
         ImGui.SetNextItemWidth(190);
-        if (ImGui.InputTextWithHint("##category", "Other", ref category, 32))
+        if (ImGui.InputTextWithHint("##category", "Automatic", ref category, 32))
             categoryDrafts[ev.Id] = category;
         if (ImGui.IsItemDeactivatedAfterEdit())
         {
@@ -435,26 +435,48 @@ public sealed partial class ConfigWindow
             Changed();
         }
         ImGui.SameLine(0, 2);
-        var existing = pack.CustomEvents.Select(c => c.Category.Trim()).Where(c => c.Length > 0)
+        var existing = pack.CustomEvents.Select(c => c.Category.Trim())
+                           .Where(c => c.Length > 0 && !Topics.Contains(c, StringComparer.OrdinalIgnoreCase) &&
+                                       !c.Equals("Variants", StringComparison.OrdinalIgnoreCase))
                            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(c => c).ToList();
         ImGui.SetNextItemWidth(26);
         if (ImGui.BeginCombo("##catpick", string.Empty, ImGuiComboFlags.NoPreview))
         {
-            if (existing.Count == 0)
-                ImGui.TextColored(Muted, "No categories yet: type one.");
-            foreach (var c in existing)
+            if (ImGui.Selectable("Automatic", ev.Category.Trim().Length == 0))
             {
-                if (ImGui.Selectable(c, string.Equals(c, ev.Category, StringComparison.OrdinalIgnoreCase)))
+                ev.Category = string.Empty;
+                Changed();
+            }
+            ImGui.TextColored(Muted, "Topics");
+            foreach (var t in Topics)
+            {
+                if (ImGui.Selectable($"  {t}##topic", string.Equals(t, ev.Category, StringComparison.OrdinalIgnoreCase)))
                 {
-                    ev.Category = c;
+                    ev.Category = t;
                     Changed();
+                }
+            }
+            if (existing.Count > 0)
+            {
+                ImGui.TextColored(Muted, "Your groups");
+                foreach (var c in existing)
+                {
+                    if (ImGui.Selectable($"  {c}##grp", string.Equals(c, ev.Category, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        ev.Category = c;
+                        Changed();
+                    }
                 }
             }
             ImGui.EndCombo();
         }
         ImGui.SameLine();
-        ImGui.TextUnformatted("Category");
-        HelpMarker("Groups events on this tab and the Lines tab, e.g. Emotes, RP, Moodles. Blank = Other.\nApplied when you click away or press Enter.");
+        ImGui.TextUnformatted("Shows under");
+        HelpMarker("Where this moment sits in the Lines list.\n" +
+                   "Automatic: the topic its conditions fit (an emote goes under Party & social, a place under Places...).\n" +
+                   "A topic: always under that topic.\n" +
+                   "Anything else you type (Emotes, RP...): a folding group of that name, inside the topic it fits.\n" +
+                   "Applied when you click away or press Enter.");
 
         ImGui.TextUnformatted("When all of these are true:");
         InfoMarker("Has status, Has Moodle, HP below, Dies, Gets raised and Treasure coffer can look at you, your\n" +

@@ -35,18 +35,19 @@ copies it all for troubleshooting).
 1. **Voice Pack** page: click **Browse...** and pick a folder (an empty one is fine), then
    **Create a new voice pack here**. Click **Use my character** so friends' plugins know whose
    voice it is.
-2. **Lines** page: click **+ Add event**, pick an event (a wipe, arriving in Kugane, rain...) and type
+2. **Lines** page: click **+ Add a moment**, pick one (a wipe, arriving in Kugane, rain...) and type
    a line on the right. The box at the start of each line sets which jobs it plays on: **Every job**,
    a role (**Tanks**, **Healers**, **Melee**, **Ranged**, **Casters**) or any mix of jobs. Click **Add audio...** on a line to attach a recording (mp3 or wav); it's copied into
    your pack folder.
 3. Click **Save** at the top when you're done. If the plugin updates or closes before you save, your
    changes are kept and the top of the window offers **Restore them** next time.
-4. **Play** (top right of an event) plays one of its lines. Settings > Testing plays any event.
+4. **Play** (top right of a moment) plays one of its lines at random. The play button at
+   the start of a line plays that line. Settings > Testing plays any event.
 
 Lines set to **Every job** play on any job. On a job that also has its own lines for an event, both
 are mixed: playing SGE picks from SGE lines and Every job lines together (never another job's).
 Each line has a weight (how often it's picked). The
-**Show** box at the top of the Lines page only filters the list: **All lines**, **Every job**, or one
+job chips at the top of the Lines page only filter the list: **All**, **Every job**, or one
 job (what plays on it: its own lines plus Every job lines). New lines go to the job you're showing,
 or to Every job.
 
@@ -237,16 +238,17 @@ Friends who are idle too hear the same line from the same one voice.
 | RPR | Burst (Arcane Circle), Enshroud |
 | MNK, DRG, NIN, SAM, VPR, MCH, BLM, SMN, RDM, PCT | Burst window (each job's own big buff) |
 
-Job abilities live on each job's page, not on Every job. The Lines page only shows the events that apply to the job you're editing; hover the (i) next to an
-event to see exactly which buffs trigger it. For **Kardia** and **Dance partner**, tick a line's
+Job abilities live on each job's page, not on Every job. With a job chip picked, the Lines page only shows the job abilities that job has; hover the (i) next to one
+to see exactly which buffs trigger it. For **Kardia** and **Dance partner**, tick a line's
 **Initial** box to make it play when you first choose a partner; unticked lines play when you switch. A stance or buff that's
 already on when you zone in doesn't trigger a line.
 
 Skill names are looked up from the game in English, so this currently assumes an English client.
 
-## Your own events
+## Your own moments
 
-Click **+ New** at the bottom of the Lines page to make your own trigger. It opens on the right with
+Click **+ Add a moment** at the bottom of the Lines page, then **Make your own moment...** at the top of
+the list, to make your own trigger. It opens on the right with
 its conditions ready to fill in (**Edit trigger** opens them again later). Your event plays a line the moment
 **all** of its conditions are true at the same time. Use **+ Or when...** to add another set of conditions:
 the event then plays when **any one** set is completely true (for example *Thancred dies* **or** *Thancred
@@ -296,7 +298,7 @@ Open any built-in event and click **Make a variant**. You get your own event tha
 (say, *Wipe*) where you add extra conditions (a Moodle, a place, the time of day...). When the
 built-in event fires and the extra conditions are true, the variant's lines play **instead of** the
 built-in ones. Who speaks, cooldowns and everything else work like the built-in event. The new
-variant opens straight away; it's listed under **Your events: Variants**, links back to the
+variant opens straight away; it's listed next to the original with a pencil, links back to the
 original ("Variant of: Wipe"), and the original lists its variants.
 
 When a custom event and a built-in event fire for the same moment (a custom "Panhaimatinon" event
@@ -308,8 +310,9 @@ that Moodle is on. Weather and idle conditions fire when they become true (not w
 weather that's already there).
 
 Lines for your events are written right under them (lines under Every job work on any job). Your
-events are saved in your voice pack, so friends who import it hear them too. Give them a
-**Category** (Emotes, RP, Moodles...) to group them, and switch them **On/Off** without deleting
+events are saved in your voice pack, so friends who import it hear them too. **Shows under** picks
+where one sits in the list: **Automatic** (the topic its conditions fit), a topic, or a name of your
+own (Emotes, RP, Moodles...) that becomes a folding group. Switch them **On/Off** without deleting
 them.
 
 ## Replies
@@ -326,13 +329,22 @@ to hear it, then **+ Add reply** and write and record your answer like any other
 
 ## Staying organized
 
-The Lines page lists the events you've written lines for (and your own events) on the left, under
-headings (Combat & duties, Places, Weather, Job abilities, Your events...). The number is how many
-lines it has; a filled dot means they're all recorded, a hollow one means some still need audio.
-Click an event to edit it on the right.
+The Lines page lists the moments you've written lines for (and the ones you made, marked with a
+pencil) on the left, under five topics: **Combat** (job abilities included), **Party & social**,
+**Places**, **World** (weather, time of day, swimming, crafting...) and **Idle**. Cities, housing,
+weather and time of day fold away; click a group to open it. The number is how many lines a moment
+has; a filled dot means they're all recorded, a hollow one means some still need audio.
 
-**+ Add event** is a searchable list of every event for the job, by category, with what triggers
-each one; picking one opens it with a first line ready. Tick **Show all events** to list everything.
+The chips at the top filter the list: by job, **No audio** (only moments with lines still waiting for
+a recording) and **Unused** (lines whose moment no longer exists).
+
+Click a moment to see its lines on the right. Each line is a single row: play, the text, and chips
+for anything out of the ordinary (which jobs, a higher weight, idle poses). Click the row to open the
+full editor. With a job picked, "N more lines on other jobs" shows what the filter is hiding.
+
+**+ Add a moment** is a searchable list of every ready-made moment for the job, by topic, with what
+triggers each one; picking one opens it with a first line ready. Tick **Show moments with no lines**
+to list everything.
 
 ## Chatter
 
