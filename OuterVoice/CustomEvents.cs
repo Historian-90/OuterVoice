@@ -71,6 +71,12 @@ public enum ConditionType
 
     /// <summary>Someone has their weapon drawn.</summary>
     WeaponDrawn,
+
+    /// <summary>The character is on one of these jobs. Value: "BLM,SGE" etc.</summary>
+    Job,
+
+    /// <summary>The character is standing, sitting or swimming. Value: "Sitting,Swimming" etc.</summary>
+    Pose,
 }
 
 /// <summary>Who a condition looks at. The line is still said by the pack's own character.</summary>
@@ -140,6 +146,7 @@ public class CustomCondition
         ConditionType.TimeOfDay => "Night",
         ConditionType.Place => "City",
         ConditionType.State => "Swimming",
+        ConditionType.Pose => "Sitting",
         _ => string.Empty,
     };
 
@@ -251,6 +258,8 @@ public class CustomEvent
         ConditionType.TimeOfDay => $"it's {OrList(c.Value)}",
         ConditionType.Place => $"in {OrList(c.Value)}",
         ConditionType.State => $"{OrList(c.Value)}",
+        ConditionType.Job => $"on {JobList(c.Value)}",
+        ConditionType.Pose => $"{OrList(c.Value)}",
         _ => c.Value,
     };
 
@@ -258,6 +267,23 @@ public class CustomEvent
     {
         var picks = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return picks.Length == 0 ? "?" : string.Join(" or ", picks).ToLowerInvariant();
+    }
+
+    /// <summary>"BLM or SGE", with whole roles shortened ("Healers").</summary>
+    public static string JobList(string value)
+    {
+        var set = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                       .Select(j => j.ToUpperInvariant()).ToHashSet();
+        if (set.Count == 0) return "?";
+        var parts = new List<string>();
+        foreach (var (role, jobs) in KnownEvents.Roles)
+            if (jobs.All(set.Contains))
+            {
+                parts.Add(role);
+                set.ExceptWith(jobs);
+            }
+        parts.AddRange(KnownEvents.CombatJobs.Where(set.Contains));
+        return string.Join(" or ", parts);
     }
 
     private static string Quote(string s) => s.Length > 0 ? $"\"{s}\"" : "?";

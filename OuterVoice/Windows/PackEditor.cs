@@ -524,13 +524,6 @@ public sealed partial class ConfigWindow
     /// </summary>
     private void DrawLineJobs(VoicePack pack, Line line, KnownEvents.Info ev)
     {
-        ImGui.SetNextItemWidth(130);
-        if (!ImGui.BeginCombo("##jobs", line.JobsLabel, ImGuiComboFlags.HeightLarge))
-        {
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip($"Plays on: {line.JobsLabel}.\nPick Every job, a role (all healers...), or any mix of jobs.");
-            return;
-        }
 
         var allowed = ev.Jobs is { Length: > 0 } evJobs ? evJobs.ToList() : KnownEvents.CombatJobs.ToList();
         var set = !string.Equals(line.Job, VoicePack.SharedJob, StringComparison.OrdinalIgnoreCase)
@@ -573,7 +566,6 @@ public sealed partial class ConfigWindow
                 changed = true;
             }
         }
-        ImGui.EndCombo();
 
         // A job ability always needs at least one of its jobs.
         if (changed && (ev.Jobs == null || set.Count > 0))
@@ -622,11 +614,42 @@ public sealed partial class ConfigWindow
         if (string.IsNullOrWhiteSpace(line.Text) && line.AudioPath == null)
             ImGui.TextColored(Warn, "Empty line: it won't play until you write something or add audio.");
 
-        // Which jobs this line plays on
-        DrawLineJobs(pack, line, ev);
+        // When it plays: jobs, idle poses, Initial, and its own "only when" / "except" chips.
+        var row = new ChipRow();
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextColored(Muted, "Plays on");
+        row.Continue();
+        if (row.Chip($"{line.JobsLabel} v##jobchip", true, "Which jobs this line plays on. Click to change."))
+            ImGui.OpenPopup("##jobspop");
+        if (ImGui.BeginPopup("##jobspop"))
+        {
+            DrawLineJobs(pack, line, ev);
+            ImGui.EndPopup();
+        }
+        if (ev.Name == "idle")
+        {
+            var poses = line.IdlePoses.Count == 0 ? "Standing" : string.Join(", ", line.IdlePoses);
+            if (row.Chip($"{poses} v##posechip", true, "Where this idle line can play. Click to change."))
+                ImGui.OpenPopup("##posepop");
+            if (ImGui.BeginPopup("##posepop"))
+            {
+                DrawIdlePoses(line);
+                ImGui.EndPopup();
+            }
+        }
+        if (ev.SupportsInitial)
+        {
+            if (row.Chip(line.Initial ? "Initial##initchip" : "Switching##initchip", true,
+                         "Initial: plays when you first choose a partner (nobody had it before).\n" +
+                         "Switching: plays when you move your partner to someone else.\n" +
+                         "Click to change. With no Initial lines, choosing a first partner stays quiet."))
+            {
+                line.Initial = !line.Initial;
+                Changed();
+            }
+        }
+        DrawRuleChips(row, line.When, line.Except, "line");
 
-        // Weight
-        ImGui.SameLine();
         ImGui.SetNextItemWidth(80);
         var weight = line.Weight;
         if (ImGui.SliderInt("##weight", ref weight, 1, 5, "weight %d"))
@@ -635,25 +658,6 @@ public sealed partial class ConfigWindow
             Changed();
         }
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Higher weight = picked more often.");
-
-        // Idle lines: which postures they fit.
-        if (ev.Name == "idle")
-            DrawIdlePoses(line);
-
-        // Partner events: is this line for first choosing a partner, or for switching?
-        if (ev.SupportsInitial)
-        {
-            ImGui.SameLine();
-            var initial = line.Initial;
-            if (ImGui.Checkbox("Initial##initial", ref initial))
-            {
-                line.Initial = initial;
-                Changed();
-            }
-            InfoMarker("Checked: plays when you first choose a partner (nobody had it before).\n" +
-                       "Unchecked: plays when you switch your partner to someone else.\n\n" +
-                       "With no Initial lines, choosing a first partner stays quiet.");
-        }
 
         // Audio
         ImGui.SameLine();
@@ -737,7 +741,6 @@ public sealed partial class ConfigWindow
         var current = line.IdlePoses.Count == 0 ? new List<string> { "Standing" } : line.IdlePoses;
         foreach (var (pose, label) in IdlePoseChoices)
         {
-            ImGui.SameLine();
             var on = current.Contains(pose, StringComparer.OrdinalIgnoreCase);
             if (ImGui.Checkbox($"{label}##pose{pose}", ref on))
             {
@@ -751,7 +754,6 @@ public sealed partial class ConfigWindow
                 current = line.IdlePoses.Count == 0 ? new List<string> { "Standing" } : line.IdlePoses;
             }
         }
-        InfoMarker("When this idle line can play: standing still, sitting (chairs, /sit, /groundsit) or floating " +
-                   "in water. Tick more than one if it fits several.\n\nNobody talks while lying down (beds, /doze).");
+        ImGui.TextColored(Muted, "Nobody talks while lying down (beds, /doze).");
     }
 }

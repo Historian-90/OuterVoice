@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0
+- **Only when / except chips.** Limit a whole moment, or a single line, to a job, pose, place, time
+  of day, weather, what you're doing, a Moodle or a status, or rule any of them out. For example: a
+  rain line only when sitting, or Duty start except in Kugane. They replace the job box and the idle
+  pose tick boxes on each line.
+- **Job abilities are editable.** Burst window, Big heal, Tank stance, Invulnerability, Enshroud and
+  Song now show **What sets it off** for each job. Add or remove buffs, or add actions (instant ones
+  like Triplecast work), and Reset to go back to the built-in list.
+- New **Job** and **Pose** conditions for moments you make yourself.
+- The job filter is shorter: All, Every job, your current job, and **Jobs...** for the rest.
+- **Friends should update to 1.0.** Older versions ignore chips and edited triggers, so they'd hear
+  your lines in places you ruled out, and your abilities on the built-in buffs only.
+
 ## 0.9.27
 - The Lines page has a new look. Events are now **moments**, sorted into five topics: **Combat** (job
   abilities included), **Party & social**, **Places**, **World** and **Idle**. Cities, housing,

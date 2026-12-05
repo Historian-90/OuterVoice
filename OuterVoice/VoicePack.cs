@@ -65,6 +65,17 @@ public class Line
     /// </summary>
     public List<string> IdlePoses { get; set; } = new();
 
+    /// <summary>Extra "plays when" chips on this line: all must be true (Place, Weather, Moodle...).</summary>
+    public List<CustomCondition> When { get; set; } = new();
+
+    /// <summary>"Except" chips: the line doesn't play while any of these is true.</summary>
+    public List<CustomCondition> Except { get; set; } = new();
+
+    public bool ShouldSerializeWhen() => When.Count > 0;
+    public bool ShouldSerializeExcept() => Except.Count > 0;
+    public bool ShouldSerializeOnlyJobs() => OnlyJobs.Count > 0;
+    public bool ShouldSerializeIdlePoses() => IdlePoses.Count > 0;
+
     /// <summary>Whether this idle line fits a posture.</summary>
     public bool PlaysInPose(WorldState.Pose pose) =>
         IdlePoses.Count == 0 ? pose == WorldState.Pose.Standing
@@ -137,6 +148,35 @@ public class VoicePack
 
     /// <summary>Player-made events (emotes, casts, statuses, Moodles).</summary>
     public List<CustomEvent> CustomEvents { get; set; } = new();
+
+    /// <summary>
+    /// "Plays when" / "Except" chips for whole moments (key: event name), on top of each line's own.
+    /// </summary>
+    public Dictionary<string, MomentRules> Rules { get; set; } = new();
+
+    /// <summary>
+    /// Your own triggers for job abilities (Burst window, Big heal...), per job. A job listed here
+    /// uses these instead of the built-in buff list.
+    /// </summary>
+    public List<AbilityTrigger> AbilityTriggers { get; set; } = new();
+
+    public bool ShouldSerializeRules() => Rules.Count > 0;
+    public bool ShouldSerializeAbilityTriggers() => AbilityTriggers.Count > 0;
+
+    /// <summary>The moment's chips (an empty set if it has none).</summary>
+    public MomentRules RulesFor(string eventName) =>
+        Rules.TryGetValue(eventName, out var r) ? r : MomentRules.None;
+
+    /// <summary>The moment's chips, created if missing (for editing).</summary>
+    public MomentRules EditRules(string eventName)
+    {
+        if (!Rules.TryGetValue(eventName, out var r)) Rules[eventName] = r = new MomentRules();
+        return r;
+    }
+
+    /// <summary>Your trigger for a job ability on a job, or null to use the built-in one.</summary>
+    public AbilityTrigger? AbilityTriggerFor(string eventName, string job) =>
+        AbilityTriggers.FirstOrDefault(t => t.Event == eventName && string.Equals(t.Job, job, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Replies to friends' lines (see <see cref="ReplyTo"/>).</summary>
     public List<ReplyTo> Replies { get; set; } = new();
@@ -323,6 +363,10 @@ public class VoicePack
                                   .Select(j => j.Key).ToList())
             Jobs.Remove(empty);
 
+        // Chips with nothing left in them aren't saved.
+        foreach (var key in Rules.Where(r => r.Value.IsEmpty).Select(r => r.Key).ToList())
+            Rules.Remove(key);
+
         // Replies whose lines were all deleted are dropped.
         Replies.RemoveAll(r => !AllLines.Any(l => l.Event == r.Event));
 
@@ -493,4 +537,28 @@ public class VoicePack
 
         return dirs.SelectMany(d => names.Select(n => Path.Combine(d, n))).FirstOrDefault(File.Exists);
     }
+}
+
+/// <summary>"Plays when" and "Except" chips for a whole moment.</summary>
+public class MomentRules
+{
+    public static readonly MomentRules None = new();
+
+    public List<CustomCondition> When { get; set; } = new();
+    public List<CustomCondition> Except { get; set; } = new();
+
+    [JsonIgnore] public bool IsEmpty => When.Count == 0 && Except.Count == 0;
+}
+
+/// <summary>What sets off a job ability moment (Burst window, Big heal...) on one job.</summary>
+public class AbilityTrigger
+{
+    public string Event { get; set; } = string.Empty;
+    public string Job { get; set; } = string.Empty;
+
+    /// <summary>Buffs that play it when they go up on you (from you).</summary>
+    public List<string> Statuses { get; set; } = new();
+
+    /// <summary>Actions that play it the moment you use them (instant ones too).</summary>
+    public List<string> Actions { get; set; } = new();
 }

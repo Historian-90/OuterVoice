@@ -203,14 +203,36 @@ public sealed partial class ConfigWindow
         if (row.Chip("All", editJob == AllLines, "Every line, whatever job it plays on.")) editJob = AllLines;
         if (row.Chip("Every job", editJob == VoicePack.SharedJob, "Only lines that play on every job.")) editJob = VoicePack.SharedJob;
 
-        // Jobs that have lines, plus the one you're on.
-        var jobs = pack.Jobs.Where(j => j.Key != VoicePack.SharedJob && j.Value.Count > 0).Select(j => j.Key).ToList();
-        foreach (var line in pack.Jobs.Values.SelectMany(l => l))
-            foreach (var j in line.OnlyJobs)
-                if (!jobs.Contains(j, StringComparer.OrdinalIgnoreCase)) jobs.Add(j.ToUpperInvariant());
-        if (EventWatcher.CurrentJob() is { } cur && !jobs.Contains(cur)) jobs.Add(cur);
-        foreach (var j in jobs.OrderBy(j => Array.IndexOf(KnownEvents.Jobs, j)))
-            if (row.Chip(j, j == editJob, $"What plays on {j}: its own lines plus Every job lines.")) editJob = j;
+        // Your current job and the one you picked get chips; every other job is under "Jobs...".
+        var cur = EventWatcher.CurrentJob();
+        if (cur != null && row.Chip(cur, editJob == cur, $"What plays on {cur} (your job now): its own lines plus Every job lines."))
+            editJob = cur;
+        if (editJob is not (AllLines or VoicePack.SharedJob) && editJob != cur)
+            row.Chip(editJob, true, $"What plays on {editJob}: its own lines plus Every job lines.");
+        if (row.Chip("Jobs...", false, "Show what plays on another job."))
+            ImGui.OpenPopup("##jobfilter");
+        if (ImGui.BeginPopup("##jobfilter"))
+        {
+            var withLines = pack.Jobs.Where(j => j.Value.Count > 0).Select(j => j.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var line in pack.Jobs.Values.SelectMany(l => l)) withLines.UnionWith(line.OnlyJobs);
+            foreach (var (role, jobs) in KnownEvents.Roles)
+            {
+                ImGui.TextColored(Muted, role);
+                foreach (var j in jobs)
+                {
+                    ImGui.SameLine();
+                    if (!withLines.Contains(j)) ImGui.PushStyleColor(ImGuiCol.Text, Muted);
+                    if (ImGui.Selectable($"{j}##jf", j == editJob, ImGuiSelectableFlags.None, new Vector2(34, 0)))
+                    {
+                        editJob = j;
+                        ImGui.CloseCurrentPopup();
+                    }
+                    if (!withLines.Contains(j)) ImGui.PopStyleColor();
+                }
+            }
+            ImGui.TextColored(Muted, "Greyed-out jobs have no lines of their own yet.");
+            ImGui.EndPopup();
+        }
 
         row.Break();
         var missing = lines.Count(l => l.AudioPath == null && !pack.IsUnused(l));
@@ -237,6 +259,9 @@ public sealed partial class ConfigWindow
 
         /// <summary>Starts the next chip on a new row.</summary>
         public void Break() => first = true;
+
+        /// <summary>The next chip may go on the same row as whatever was drawn just before.</summary>
+        public void Continue() => first = false;
 
         public bool Chip(string label, bool on, string? tip = null, Vector4? tint = null)
         {
@@ -464,7 +489,7 @@ public sealed partial class ConfigWindow
             if (CategoryNote(ev.Category) is { } note)
                 ImGui.TextColored(Muted, note);
             ImGui.PopTextWrapPos();
-            var triggerInfo = JobTriggers.Describe(ev.Name, TestJob(ev, evLines));
+            var triggerInfo = JobAbilityEditable(ev.Name) ? string.Empty : JobTriggers.Describe(ev.Name, TestJob(ev, evLines));
             if (triggerInfo.Length > 0)
             {
                 ImGui.SameLine();
@@ -489,6 +514,21 @@ public sealed partial class ConfigWindow
                 }
             }
         }
+
+        // The whole moment's "only when" / "except" chips.
+        {
+            var rules = pack.RulesFor(ev.Name);
+            var row = new ChipRow();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextColored(Muted, "Every line here");
+            row.Continue();
+            if (rules.IsEmpty) row.Chip("plays anywhere##anywhere", false, "Add a chip below to limit where this moment's lines play.", Muted);
+            var edit = pack.EditRules(ev.Name);
+            DrawRuleChips(row, edit.When, edit.Except, "moment");
+        }
+
+        if (JobAbilityEditable(ev.Name))
+            DrawAbilityTriggers(pack, ev);
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -577,6 +617,15 @@ public sealed partial class ConfigWindow
         if (line.Weight > 1) chips.Add(($"x{line.Weight}", Muted));
         if (ev.Name == "idle" && line.IdlePoses.Count > 0) chips.Add((string.Join(", ", line.IdlePoses), Muted));
         if (ev.SupportsInitial && line.Initial) chips.Add(("Initial", Muted));
+        var rules = line.When.Where(c => c.IsComplete).Select(c => (CustomEvent.Describe(c), Accent))
+                        .Concat(line.Except.Where(c => c.IsComplete).Select(c => ("not " + CustomEvent.Describe(c), Bad)))
+                        .ToList();
+        if (rules.Count > 2)
+        {
+            chips.Add(rules[0]);
+            chips.Add(($"+{rules.Count - 1} more", Muted));
+        }
+        else chips.AddRange(rules);
         var style = ImGui.GetStyle();
         var chipsWidth = chips.Sum(c => ImGui.CalcTextSize(c.Text).X + style.FramePadding.X * 2 + style.ItemSpacing.X);
 
@@ -670,6 +719,224 @@ public sealed partial class ConfigWindow
         var path = group != null ? $"{topic} > {group}" : topic;
         if (ev.Jobs != null) path += " > Job abilities";
         return ev.IsCustom ? path + "  ·  made by you" : path;
+    }
+
+    // ---- Chips: "only when" and "except" -------------------------------------------------------
+
+    private static readonly (ConditionType Type, string Label)[] ChipKinds =
+    [
+        (ConditionType.Job, "Job"),
+        (ConditionType.Pose, "Pose (standing, sitting...)"),
+        (ConditionType.Place, "Place"),
+        (ConditionType.TimeOfDay, "Time of day"),
+        (ConditionType.Weather, "Weather"),
+        (ConditionType.State, "Doing (mounted, crafting...)"),
+        (ConditionType.Moodle, "Has Moodle"),
+        (ConditionType.Status, "Has status"),
+    ];
+
+    /// <summary>A chip just added, whose editor should open (its list and index).</summary>
+    private (List<CustomCondition> List, int Index)? openChip;
+
+    /// <summary>
+    /// "Only when" chips (purple) and "except" chips (red) after whatever the row already holds,
+    /// plus a "+" to add one. Click a chip to change or remove it.
+    /// </summary>
+    private void DrawRuleChips(ChipRow row, List<CustomCondition> when, List<CustomCondition> except, string id)
+    {
+        ImGui.PushID(id);
+        DrawChipList(row, when, "when", false);
+        DrawChipList(row, except, "except", true);
+
+        if (row.Chip("+##addchip", false, "Only when... / except when...: limit where this plays."))
+            ImGui.OpenPopup("##addchippop");
+        if (ImGui.BeginPopup("##addchippop"))
+        {
+            foreach (var (list, title, isExcept) in new[] { (when, "Only when...", false), (except, "Except when...", true) })
+            {
+                ImGui.TextColored(isExcept ? Bad : Accent, title);
+                foreach (var (type, label) in ChipKinds)
+                {
+                    if (!ImGui.Selectable($"  {label}##{title}{type}")) continue;
+                    var value = type == ConditionType.Job ? EventWatcher.CurrentJob() ?? "PLD" : CustomCondition.DefaultValue(type);
+                    list.Add(new CustomCondition { Type = type, Value = value });
+                    openChip = (list, list.Count - 1);
+                    Changed();
+                }
+                ImGui.Spacing();
+            }
+            ImGui.EndPopup();
+        }
+        ImGui.PopID();
+    }
+
+    private void DrawChipList(ChipRow row, List<CustomCondition> list, string id, bool isExcept)
+    {
+        int? remove = null;
+        for (var i = 0; i < list.Count; i++)
+        {
+            var c = list[i];
+            ImGui.PushID($"{id}{i}");
+            var label = (isExcept ? "except " : "") + (c.IsComplete ? CustomEvent.Describe(c) : "(not set)");
+            if (row.Chip(label + "##chip", true, "Click to change or remove.", isExcept ? Bad : Accent) ||
+                (openChip is { } o && ReferenceEquals(o.List, list) && o.Index == i))
+            {
+                openChip = null;
+                ImGui.OpenPopup("##chipedit");
+            }
+            if (ImGui.BeginPopup("##chipedit"))
+            {
+                ImGui.TextColored(isExcept ? Bad : Accent, isExcept ? "Except when" : "Only when");
+                ImGui.SameLine();
+                ImGui.TextUnformatted(ChipKinds.FirstOrDefault(k => k.Type == c.Type).Label ?? ConditionLabels[(int)c.Type]);
+                if (ConditionHints[(int)c.Type] is { Length: > 0 } hint && c.Type is ConditionType.Moodle or ConditionType.Status)
+                {
+                    var v = c.Value;
+                    ImGui.SetNextItemWidth(220);
+                    if (ImGui.InputTextWithHint("##value", hint, ref v, 64))
+                    {
+                        c.Value = v;
+                        Changed();
+                    }
+                }
+                else
+                {
+                    DrawConditionValue(c);
+                }
+                if (ImGui.SmallButton("Remove"))
+                {
+                    remove = i;
+                    ImGui.CloseCurrentPopup();
+                }
+                ImGui.EndPopup();
+            }
+            ImGui.PopID();
+        }
+        if (remove is { } r)
+        {
+            list.RemoveAt(r);
+            Changed();
+        }
+    }
+
+    // ---- Job abilities: what sets them off ---------------------------------------------------
+
+    /// <summary>Job abilities whose trigger is a list of buffs (Burst, Big heal, Stance...), so it can be edited.</summary>
+    private static bool JobAbilityEditable(string eventName) =>
+        JobTriggers.All.Any(t => t.Event == eventName && t.Kind == TriggerKind.SelfStatus);
+
+    private string abilityDraft = string.Empty;
+    private bool abilityDraftIsAction = true;
+
+    /// <summary>
+    /// Per job: the buffs that set this moment off when they go up on you, and the actions that set it
+    /// off when you use them. Built-in lists can be changed; Reset goes back to them.
+    /// </summary>
+    private void DrawAbilityTriggers(VoicePack pack, KnownEvents.Info ev)
+    {
+        var jobs = (ev.Jobs ?? []).Where(j => editJob is AllLines or VoicePack.SharedJob || j == editJob).ToList();
+        if (jobs.Count == 0) return;
+
+        ImGui.Spacing();
+        var flags = jobs.Count <= 3 ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None;
+        if (!ImGui.TreeNodeEx($"What sets it off ({string.Join(", ", jobs)})##abil", flags | ImGuiTreeNodeFlags.SpanAvailWidth))
+            return;
+
+        foreach (var job in jobs)
+        {
+            ImGui.PushID("abil" + job);
+            var mine = pack.AbilityTriggerFor(ev.Name, job);
+            var builtIn = JobTriggers.All.Where(t => t.Event == ev.Name && t.Job == job && t.Kind == TriggerKind.SelfStatus).ToList();
+            var statuses = mine?.Statuses ?? builtIn.SelectMany(t => t.Statuses).ToList();
+            var actions = mine?.Actions ?? builtIn.SelectMany(t => t.Casts ?? []).ToList();
+
+            AbilityTrigger Edit()
+            {
+                if (pack.AbilityTriggerFor(ev.Name, job) is { } existing) return existing;
+                var created = new AbilityTrigger { Event = ev.Name, Job = job, Statuses = statuses.ToList(), Actions = actions.ToList() };
+                pack.AbilityTriggers.Add(created);
+                return created;
+            }
+
+            var row = new ChipRow();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted(job);
+            row.Continue();
+
+            string? removeStatus = null, removeAction = null;
+            void AbilityChip(string name, bool isAction)
+            {
+                var known = isAction ? EventWatcher.ActionExists(name) : EventWatcher.StatusExists(name);
+                var tip = known
+                    ? isAction ? $"Plays the moment you use {name} (instant ones too)." : $"Plays when {name} goes up on you."
+                    : $"The game has no {(isAction ? "action" : "buff")} named \"{name}\", so this never plays.";
+                var popup = $"##abilchip{(isAction ? "a" : "s")}{name}";
+                if (row.Chip($"{(isAction ? "uses " : "")}{name}##{(isAction ? "a" : "s")}{name}", true, tip + "\nClick to remove.",
+                             !known ? Warn : isAction ? Good : Accent))
+                    ImGui.OpenPopup(popup);
+                if (ImGui.BeginPopup(popup))
+                {
+                    ImGui.TextUnformatted(isAction ? $"Uses {name}" : $"{name} goes up on you");
+                    if (ImGui.SmallButton("Remove"))
+                    {
+                        if (isAction) removeAction = name;
+                        else removeStatus = name;
+                        ImGui.CloseCurrentPopup();
+                    }
+                    ImGui.EndPopup();
+                }
+            }
+            foreach (var name in statuses) AbilityChip(name, false);
+            foreach (var name in actions) AbilityChip(name, true);
+            if (statuses.Count + actions.Count == 0)
+                row.Chip("nothing: never plays##none", false, null, Warn);
+
+            if (row.Chip("+##addabil", false, "Add a buff or an action that sets this off on " + job + "."))
+            {
+                abilityDraft = string.Empty;
+                ImGui.OpenPopup("##addabilpop");
+            }
+            if (ImGui.BeginPopup("##addabilpop"))
+            {
+                if (ImGui.RadioButton("Uses an action", abilityDraftIsAction)) abilityDraftIsAction = true;
+                ImGui.SameLine();
+                if (ImGui.RadioButton("A buff goes up on you", !abilityDraftIsAction)) abilityDraftIsAction = false;
+                if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
+                ImGui.SetNextItemWidth(260);
+                var enter = ImGui.InputTextWithHint("##abilname", abilityDraftIsAction ? "Action name, e.g. Triplecast" : "Buff name, e.g. Ley Lines",
+                                                    ref abilityDraft, 64, ImGuiInputTextFlags.EnterReturnsTrue);
+                var name = abilityDraft.Trim();
+                var exists = abilityDraftIsAction ? EventWatcher.ActionExists(name) : EventWatcher.StatusExists(name);
+                if (name.Length > 0)
+                    ImGui.TextColored(exists ? Good : Warn, exists ? "Found in the game." : "Not found: check the spelling (English names).");
+                if (!exists) ImGui.BeginDisabled();
+                if (ImGui.Button("Add") || (enter && exists))
+                {
+                    var edit = Edit();
+                    var list = abilityDraftIsAction ? edit.Actions : edit.Statuses;
+                    if (!list.Contains(name, StringComparer.OrdinalIgnoreCase)) list.Add(name);
+                    Changed();
+                    ImGui.CloseCurrentPopup();
+                }
+                if (!exists) ImGui.EndDisabled();
+                ImGui.EndPopup();
+            }
+
+            if (mine != null)
+            {
+                if (row.Chip("Reset##reset", false, "Go back to the built-in list for " + job + ".", Muted))
+                {
+                    pack.AbilityTriggers.Remove(mine);
+                    Changed();
+                }
+            }
+
+            if (removeStatus != null) { Edit().Statuses.Remove(removeStatus); Changed(); }
+            if (removeAction != null) { Edit().Actions.Remove(removeAction); Changed(); }
+            ImGui.PopID();
+        }
+        ImGui.TextColored(Muted, "A buff that's already up when you zone in doesn't count. Friends need Outer Voice 1.0 to hear your changes.");
+        ImGui.TreePop();
     }
 
     /// <summary>The extra explanation a kind of ready-made moment needs.</summary>

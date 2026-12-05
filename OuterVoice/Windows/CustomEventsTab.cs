@@ -12,7 +12,7 @@ public sealed partial class ConfigWindow
     private static readonly string[] ConditionLabels =
         ["Starts casting", "Has status", "Doing emote", "Has Moodle", "Treasure coffer", "Weather", "Idle", "Joining a party",
          "Time of day", "Place", "State", "Built-in event", "Uses an action", "Player joins the party",
-         "Dies", "Gets raised", "HP below", "In combat", "Weapon drawn"];
+         "Dies", "Gets raised", "HP below", "In combat", "Weapon drawn", "Job", "Pose"];
 
     /// <summary>The condition dropdown, grouped. (In combat / Weapon drawn are retired: State covers them.)</summary>
     private static readonly (string Group, ConditionType[] Types)[] ConditionMenu =
@@ -21,7 +21,8 @@ public sealed partial class ConfigWindow
         ("Status & health", [ConditionType.Status, ConditionType.Moodle, ConditionType.LowHp,
                              ConditionType.Dies, ConditionType.GetsRaised]),
         ("Moments", [ConditionType.OpenCoffer, ConditionType.JoinParty, ConditionType.PlayerJoins, ConditionType.Idle]),
-        ("Surroundings", [ConditionType.Weather, ConditionType.TimeOfDay, ConditionType.Place, ConditionType.State]),
+        ("Surroundings", [ConditionType.Weather, ConditionType.TimeOfDay, ConditionType.Place, ConditionType.State,
+                          ConditionType.Job, ConditionType.Pose]),
         ("Variants", [ConditionType.BuiltIn]),
     ];
 
@@ -29,6 +30,8 @@ public sealed partial class ConfigWindow
     private static readonly string[] WhoLabels = ["You", "Your target", "Anyone in party", "A player..."];
     private static readonly string[] StatusWhoLabels = ["You", "Given by you", "Your target", "Anyone in party", "A player..."];
 
+
+    private static readonly string[] PoseOptions = ["Standing", "Sitting", "Swimming"];
 
     private static readonly string[] CofferValues = [CustomCondition.CofferAny, CustomCondition.CofferRegular, CustomCondition.CofferMap];
     private static readonly string[] CofferLabels = ["Any coffer", "Regular coffer", "Treasure map coffer"];
@@ -49,6 +52,8 @@ public sealed partial class ConfigWindow
         "",
         "Action name, e.g. Swiftcast or Kerachole",
         "Player name, e.g. Thancred Waters",
+        "",
+        "",
         "",
         "",
         "",
@@ -100,6 +105,13 @@ public sealed partial class ConfigWindow
         ImGui.SetNextItemWidth(220);
         switch (c.Type)
         {
+            case ConditionType.Job:
+                MultiSelect(c, KnownEvents.CombatJobs.ToArray(), "True while the character is on any of the ticked jobs.");
+                break;
+            case ConditionType.Pose:
+                MultiSelect(c, PoseOptions, "Standing, sitting (chairs, /sit, /groundsit) or floating in water.\n" +
+                                            "Nobody talks while lying down, so that isn't a choice.");
+                break;
             case ConditionType.OpenCoffer:
             {
                 if (c.Who != ConditionWho.You)

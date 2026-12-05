@@ -36,7 +36,7 @@ copies it all for troubleshooting).
    **Create a new voice pack here**. Click **Use my character** so friends' plugins know whose
    voice it is.
 2. **Lines** page: click **+ Add a moment**, pick one (a wipe, arriving in Kugane, rain...) and type
-   a line on the right. The box at the start of each line sets which jobs it plays on: **Every job**,
+   a line on the right. The **Plays on** chip on each line sets which jobs it plays on: **Every job**,
    a role (**Tanks**, **Healers**, **Melee**, **Ranged**, **Casters**) or any mix of jobs. Click **Add audio...** on a line to attach a recording (mp3 or wav); it's copied into
    your pack folder.
 3. Click **Save** at the top when you're done. If the plugin updates or closes before you save, your
@@ -238,10 +238,17 @@ Friends who are idle too hear the same line from the same one voice.
 | RPR | Burst (Arcane Circle), Enshroud |
 | MNK, DRG, NIN, SAM, VPR, MCH, BLM, SMN, RDM, PCT | Burst window (each job's own big buff) |
 
-Job abilities live on each job's page, not on Every job. With a job chip picked, the Lines page only shows the job abilities that job has; hover the (i) next to one
-to see exactly which buffs trigger it. For **Kardia** and **Dance partner**, tick a line's
-**Initial** box to make it play when you first choose a partner; unticked lines play when you switch. A stance or buff that's
-already on when you zone in doesn't trigger a line.
+With a job chip picked, the Lines page only shows the job abilities that job has. Open Burst window,
+Big heal, Tank stance, Invulnerability, Enshroud or Song and **What sets it off** lists, per job, the
+buffs and actions that play it. Change them freely: click **+** to add a buff (plays when it goes up
+on you) or an action (plays the moment you use it, so instant skills like Triplecast work), click a
+chip to remove it, and **Reset** goes back to the built-in list. Names are checked against the game
+as you type. Your changes are saved in your pack, so friends with Outer Voice 1.0 or newer hear
+them too.
+
+For **Kardia** and **Dance partner**, a line's **Initial** chip makes it play when you first choose a
+partner; **Switching** lines play when you move your partner to someone else. A stance or buff
+that's already on when you zone in doesn't trigger a line.
 
 Skill names are looked up from the game in English, so this currently assumes an English client.
 
@@ -327,6 +334,22 @@ to hear it, then **+ Add reply** and write and record your answer like any other
 - Replies are saved in **your** pack, so friends who have your pack hear them too.
 - If several friends replied to the same line, one of them answers. Replies don't get replies.
 
+## Only when / except
+
+Any moment, and any single line, can be limited with chips. Click **+** next to them and pick
+**Only when...** or **Except when...**, then a kind: Job, Pose (standing, sitting, swimming), Place,
+Time of day, Weather, Doing (mounted, crafting...), Has Moodle or Has status. Click a chip to change
+or remove it.
+
+- Chips on the moment ("Every line here ...") apply to all of its lines: say, Duty start *except in
+  Kugane*, or Wipe *only when on healers*.
+- Chips on a line apply to that line only: a rain line *only when sitting*, an idle line *except at
+  night*, a burst line *only when* you have the *Inspired* Moodle.
+- "Only when" chips must all be true; any true "except" chip stops the line. If no line fits, the
+  moment stays quiet.
+
+Friends on versions before 1.0 ignore the chips and hear these lines everywhere.
+
 ## Staying organized
 
 The Lines page lists the moments you've written lines for (and the ones you made, marked with a
@@ -335,11 +358,12 @@ pencil) on the left, under five topics: **Combat** (job abilities included), **P
 weather and time of day fold away; click a group to open it. The number is how many lines a moment
 has; a filled dot means they're all recorded, a hollow one means some still need audio.
 
-The chips at the top filter the list: by job, **No audio** (only moments with lines still waiting for
+The chips at the top filter the list: **All**, **Every job**, your current job, or any other job
+under **Jobs...**; **No audio** (only moments with lines still waiting for
 a recording) and **Unused** (lines whose moment no longer exists).
 
 Click a moment to see its lines on the right. Each line is a single row: play, the text, and chips
-for anything out of the ordinary (which jobs, a higher weight, idle poses). Click the row to open the
+for anything out of the ordinary (which jobs, a higher weight, idle poses, only when / except). Click the row to open the
 full editor. With a job picked, "N more lines on other jobs" shows what the filter is hiding.
 
 **+ Add a moment** is a searchable list of every ready-made moment for the job, by topic, with what

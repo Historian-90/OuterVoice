@@ -894,8 +894,12 @@ public sealed class EventWatcher : IDisposable
         arrivalDue ??= now + ZoneInDelay;
     }
 
-    private static bool HasLines(Actor actor, string eventName) =>
-        actor.Pack.LinesFor(actor.Job, eventName).Any(l => !string.IsNullOrWhiteSpace(l.Text) || l.AudioPath != null);
+    private bool HasLines(Actor actor, string eventName)
+    {
+        var filter = LineFilter(actor, eventName, null);
+        return actor.Pack.LinesFor(actor.Job, eventName)
+                    .Any(l => (!string.IsNullOrWhiteSpace(l.Text) || l.AudioPath != null) && (filter == null || filter(l)));
+    }
 
     /// <summary>Friends' states last tick (only what's visible on your screen).</summary>
     private readonly Dictionary<uint, HashSet<string>> friendStates = new();
@@ -1273,6 +1277,8 @@ public sealed class EventWatcher : IDisposable
             case ConditionType.PlayerJoins: return c.Value.Length > 0 && Recent(actor, JoinedMoment(c.Value));
             case ConditionType.TimeOfDay: return WorldState.Picks(c.Value).Contains(currentPeriod);
             case ConditionType.Place: return WorldState.Picks(c.Value).Overlaps(WorldState.CurrentPlaceLabels(isMe));
+            case ConditionType.Job: return WorldState.Picks(c.Value).Contains(actor.Job);
+            case ConditionType.Pose: return WorldState.Picks(c.Value).Contains(WorldState.PoseOf(obj).ToString());
         }
 
         if (obj == null) return false; // the rest need the character on screen
@@ -1528,6 +1534,13 @@ public sealed class EventWatcher : IDisposable
         {
             if (def.Job != actor.Job || def.Kind != TriggerKind.SelfStatus) continue;
 
+            // The pack's own trigger for this ability (edited on the Lines page) replaces the built-in one.
+            if (actor.Pack.AbilityTriggerFor(def.Event, actor.Job) is { } mine)
+            {
+                CheckOwnAbility(actor, mine, speak);
+                continue;
+            }
+
             if (casts.Count > 0)
             {
                 var key = (actor.EntityId, def.Event);
@@ -1548,6 +1561,59 @@ public sealed class EventWatcher : IDisposable
             }
         }
     }
+
+    /// <summary>When each "uses an action" ability trigger last fired (per character and action).</summary>
+    private readonly Dictionary<(uint Entity, string Moment), DateTime> abilityActionsHandled = new();
+
+    /// <summary>A job ability with the pack's own trigger: its buffs going up, or its actions being used.</summary>
+    private void CheckOwnAbility(Actor actor, AbilityTrigger mine, bool speak)
+    {
+        var spoke = false;
+        foreach (var name in mine.Statuses)
+        {
+            foreach (var statusId in CachedStatusIds(name))
+            {
+                var has = actor.Obj!.StatusList.Any(s => s.StatusId == statusId && s.SourceId == actor.EntityId);
+                if (has && selfSeen.Add((actor.EntityId, statusId)) && speak && !spoke)
+                { Say(actor, mine.Event); spoke = true; }
+                else if (!has)
+                    selfSeen.Remove((actor.EntityId, statusId));
+            }
+        }
+
+        foreach (var name in mine.Actions)
+        {
+            var key = (actor.EntityId, ActionMoment(name));
+            if (!moments.TryGetValue(key, out var at)) continue;
+            if (abilityActionsHandled.TryGetValue(key, out var handled) && at <= handled) continue;
+            abilityActionsHandled[key] = at;
+            if (speak && !spoke && DateTime.UtcNow - at <= MomentWindow)
+            { Say(actor, mine.Event); spoke = true; }
+        }
+    }
+
+    private static readonly Dictionary<string, HashSet<uint>> statusIdCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, HashSet<uint>> actionIdCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private static HashSet<uint> CachedStatusIds(string name)
+    {
+        name = name.Trim();
+        if (!statusIdCache.TryGetValue(name, out var ids)) statusIdCache[name] = ids = StatusIdsNamed(name);
+        return ids;
+    }
+
+    private static HashSet<uint> CachedActionIds(string name)
+    {
+        name = name.Trim();
+        if (!actionIdCache.TryGetValue(name, out var ids)) actionIdCache[name] = ids = ActionIdsNamed(name);
+        return ids;
+    }
+
+    /// <summary>Whether the game has a buff/debuff with this English name (for the editor).</summary>
+    public static bool StatusExists(string name) => name.Trim().Length > 0 && CachedStatusIds(name).Count > 0;
+
+    /// <summary>Whether the game has a player action with this English name (for the editor).</summary>
+    public static bool ActionExists(string name) => name.Trim().Length > 0 && CachedActionIds(name).Count > 0;
 
     private void CheckBigPull(IPlayerCharacter me)
     {
@@ -1594,14 +1660,44 @@ public sealed class EventWatcher : IDisposable
         if (WorldState.PoseOf(actor.Obj) == WorldState.Pose.Lying)
             return false;
 
-        Func<Line, bool>? filter = idlePose is { } pose ? l => l.PlaysInPose(pose) : null;
-
         // A variant of this built-in event whose conditions hold plays instead of it.
         if (!eventName.StartsWith("custom_", StringComparison.Ordinal) && FindVariant(actor, eventName) is { } variant)
             return speaker.Trigger(actor.Pack, variant.Id, actor.Job, Seed(actor.CharacterId, variant.Id),
-                                   speakerEntityId: actor.EntityId, lineFilter: filter) != null;
+                                   speakerEntityId: actor.EntityId, lineFilter: LineFilter(actor, variant.Id, idlePose)) != null;
         return speaker.Trigger(actor.Pack, eventName, actor.Job, Seed(actor.CharacterId, eventName), initial: initial,
-                               speakerEntityId: actor.EntityId, lineFilter: filter) != null;
+                               speakerEntityId: actor.EntityId, lineFilter: LineFilter(actor, eventName, idlePose)) != null;
+    }
+
+    /// <summary>
+    /// Which of a moment's lines can play for this character right now: the moment's own "plays when"
+    /// and "except" chips, each line's chips, and (for idle) the pose. Null = all of them.
+    /// </summary>
+    private Func<Line, bool>? LineFilter(Actor actor, string eventName, WorldState.Pose? idlePose)
+    {
+        var rules = actor.Pack.RulesFor(eventName);
+        IReadOnlyList<string>? moodles = null;
+        if (!rules.IsEmpty && !RulesPass(actor, rules.When, rules.Except, ref moodles))
+            return _ => false;
+
+        var anyLineRules = actor.Pack.LinesFor(actor.Job, eventName).Any(l => l.When.Count > 0 || l.Except.Count > 0);
+        if (idlePose == null && !anyLineRules) return null;
+        return l =>
+        {
+            if (idlePose is { } pose && !l.PlaysInPose(pose)) return false;
+            if (l.When.Count == 0 && l.Except.Count == 0) return true;
+            IReadOnlyList<string>? m = null;
+            return RulesPass(actor, l.When, l.Except, ref m);
+        };
+    }
+
+    /// <summary>Every finished "plays when" chip is true, and no finished "except" chip is.</summary>
+    private bool RulesPass(Actor actor, List<CustomCondition> when, List<CustomCondition> except, ref IReadOnlyList<string>? moodles)
+    {
+        foreach (var c in when)
+            if (c.IsComplete && !ConditionTrue(actor, c, ref moodles)) return false;
+        foreach (var c in except)
+            if (c.IsComplete && ConditionTrue(actor, c, ref moodles)) return false;
+        return true;
     }
 
     /// <summary>
@@ -1620,7 +1716,7 @@ public sealed class EventWatcher : IDisposable
         var party = partyOnly ? Plugin.PartyList.Select(m => m.EntityId).Append(me.EntityId).ToHashSet() : null;
         var candidates = Actors(me)
             .Where(a => party == null || party.Contains(a.EntityId))
-            .Where(a => a.Pack.LinesFor(a.Job, eventName).Count > 0 || FindVariant(a, eventName) != null)
+            .Where(a => HasLines(a, eventName) || FindVariant(a, eventName) != null)
             .Where(a => !healersOnly || IsHealerJob(a.Job))
             .Where(a => WorldState.PoseOf(a.Obj) != WorldState.Pose.Lying) // asleep: someone else speaks
             .OrderBy(a => a.CharacterId, StringComparer.OrdinalIgnoreCase)
