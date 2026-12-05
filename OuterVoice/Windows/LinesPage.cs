@@ -165,7 +165,7 @@ public sealed partial class ConfigWindow
         DrawFilterChips(pack, lines);
 
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##linesearch", "Search moments and lines...", ref lineSearch, 64);
+        ImGui.InputTextWithHint("##linesearch", "Search, e.g. rain, wipe, Kugane...", ref lineSearch, 64);
 
         // Leave room at the bottom for the button and the checkbox.
         var footer = ImGui.GetFrameHeightWithSpacing() * 2 + ImGui.GetStyle().ItemSpacing.Y;
@@ -174,22 +174,21 @@ public sealed partial class ConfigWindow
         ImGui.EndChild();
 
         ImGui.Separator();
-        if (ImGui.Button("+ Add a moment", new Vector2(-1, 0)))
-        {
-            pickerSearch = string.Empty;
-            ImGui.OpenPopup("##eventpicker");
-        }
+        if (ImGui.Button("+ New moment", new Vector2(-1, 0)))
+            CreateCustomEvent(pack, null);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Pick a ready-made moment (a wipe, Kugane, rain...) or make your own from conditions.");
-        DrawEventPicker(pack, lines);
+            ImGui.SetTooltip("Make your own moment from conditions: using an action (Manaward...), a buff, an emote,\n" +
+                             "a Moodle, a place, the time, a player joining...");
 
         var showAll = !plugin.Configuration.LinesHideEmpty;
-        if (ImGui.Checkbox("Show moments with no lines", ref showAll))
+        if (ImGui.Checkbox("Show empty moments", ref showAll))
         {
             plugin.Configuration.LinesHideEmpty = !showAll;
             plugin.Configuration.Save();
         }
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Off: only moments you've written lines for, and ones you made.");
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Also list the ready-made moments you haven't written lines for (greyed out).\n" +
+                             "Searching always finds them, so you can type \"rain\" and start writing.");
     }
 
     /// <summary>
@@ -350,7 +349,8 @@ public sealed partial class ConfigWindow
             ImGui.PushTextWrapPos();
             ImGui.TextColored(Muted, lineSearch.Trim().Length > 0 || missingOnly
                 ? "Nothing matches."
-                : "No lines yet. Click \"+ Add a moment\" below to start.");
+                : "No lines yet. Search for a moment above (rain, wipe, Kugane...), tick Show empty moments, " +
+                  "or click \"+ New moment\" to make your own.");
             ImGui.PopTextWrapPos();
             return;
         }
@@ -396,15 +396,20 @@ public sealed partial class ConfigWindow
         if (custom is { Enabled: false }) label += " (off)";
 
         var selected = selectedEvent == ev.Name;
+        var empty = evLines.Count == 0 && custom == null;
+        if (empty) ImGui.PushStyleColor(ImGuiCol.Text, Muted);
         if (ImGui.Selectable($"  {label}##row_{ev.Name}", selected))
             selectedEvent = ev.Name;
+        if (empty) ImGui.PopStyleColor();
         if (selected && scrollToSelected)
         {
             ImGui.SetScrollHereY(0.4f);
             scrollToSelected = false;
         }
         if (ImGui.IsItemHovered() && ev.Trigger.Length > 0)
-            ImGui.SetTooltip(custom != null ? $"Made by you. {ev.Trigger}" : ev.Trigger);
+            ImGui.SetTooltip(custom != null ? $"Made by you. {ev.Trigger}"
+                             : empty ? $"{ev.Trigger}\nNo lines yet: click to start writing."
+                             : ev.Trigger);
 
         var drawList = ImGui.GetWindowDrawList();
         var min = ImGui.GetItemRectMin();
@@ -703,8 +708,10 @@ public sealed partial class ConfigWindow
         ImGui.PushTextWrapPos();
         ImGui.TextUnformatted("Pick a moment on the left to see and edit its lines.");
         ImGui.Spacing();
-        ImGui.TextColored(Muted, "+ Add a moment: start lines for a ready-made moment (a wipe, arriving in Kugane, rain, " +
-                                 "a coffer...), or make your own from conditions (an emote, a buff, a Moodle, a place, the time...).");
+        ImGui.TextColored(Muted, "To write for a ready-made moment (a wipe, arriving in Kugane, rain, a coffer...), search for it " +
+                                 "or tick Show empty moments, click it, then + Add line.");
+        ImGui.TextColored(Muted, "+ New moment: make your own from conditions (using an action like Manaward, a buff, an emote, " +
+                                 "a Moodle, a place, the time...).");
         ImGui.TextColored(Muted, "Make a variant (on any ready-made moment): your own version of it that plays when extra conditions are true.");
         ImGui.Spacing();
         ImGui.TextColored(Muted, "The chips at the top filter by job. A job shows its own lines plus lines that play on every job.");

@@ -35,8 +35,8 @@ copies it all for troubleshooting).
 1. **Voice Pack** page: click **Browse...** and pick a folder (an empty one is fine), then
    **Create a new voice pack here**. Click **Use my character** so friends' plugins know whose
    voice it is.
-2. **Lines** page: click **+ Add a moment**, pick one (a wipe, arriving in Kugane, rain...) and type
-   a line on the right. The **Plays on** chip on each line sets which jobs it plays on: **Every job**,
+2. **Lines** page: search for a moment (a wipe, Kugane, rain...), click it, then **+ Add line** and
+   type a line on the right. The **Plays on** chip on each line sets which jobs it plays on: **Every job**,
    a role (**Tanks**, **Healers**, **Melee**, **Ranged**, **Casters**) or any mix of jobs. Click **Add audio...** on a line to attach a recording (mp3 or wav); it's copied into
    your pack folder.
 3. Click **Save** at the top when you're done. If the plugin updates or closes before you save, your
@@ -254,8 +254,8 @@ Skill names are looked up from the game in English, so this currently assumes an
 
 ## Your own moments
 
-Click **+ Add a moment** at the bottom of the Lines page, then **Make your own moment...** at the top of
-the list, to make your own trigger. It opens on the right with
+Click **+ New moment** at the bottom of the Lines page to make your own trigger (say, *Uses an
+action: Manaward*). It opens on the right with
 its conditions ready to fill in (**Edit trigger** opens them again later). Your event plays a line the moment
 **all** of its conditions are true at the same time. Use **+ Or when...** to add another set of conditions:
 the event then plays when **any one** set is completely true (for example *Thancred dies* **or** *Thancred
@@ -366,9 +366,9 @@ Click a moment to see its lines on the right. Each line is a single row: play, t
 for anything out of the ordinary (which jobs, a higher weight, idle poses, only when / except). Click the row to open the
 full editor. With a job picked, "N more lines on other jobs" shows what the filter is hiding.
 
-**+ Add a moment** is a searchable list of every ready-made moment for the job, by topic, with what
-triggers each one; picking one opens it with a first line ready. Tick **Show moments with no lines**
-to list everything.
+Ready-made moments you haven't written lines for are hidden, so the list stays short. Search finds
+them anyway (type *rain* and click Rain), or tick **Show empty moments** to list them all greyed out.
+Click one and **+ Add line** to start writing.
 
 ## Chatter
 

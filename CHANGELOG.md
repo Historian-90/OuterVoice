@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+- The **+ Add a moment** list is gone (it only repeated the list behind it). **+ New moment** now
+  makes your own moment straight away, for example one that plays when you use Manaward.
+- To write for a ready-made moment you haven't used yet, search for it (rain, wipe, Kugane...) or tick
+  **Show empty moments**. Moments with no lines show greyed out.
+
 ## 1.0.0
 - **Only when / except chips.** Limit a whole moment, or a single line, to a job, pose, place, time
   of day, weather, what you're doing, a Moodle or a status, or rule any of them out. For example: a
