@@ -3,7 +3,7 @@
     "Author": "CJ",
     "Name": "Outer Voice",
     "InternalName": "OuterVoice",
-    "AssemblyVersion": "1.0.0.0",
+    "AssemblyVersion": "1.0.1.0",
     "Punchline": "Voiced lines for your character, and your friends', when things happen in duties.",
     "Description": "Give your character a voice. Record lines for events like raises, deaths, Kardia swaps, wipes and clears, then share your voice pack with friends: when you're in a party together, each of you hears the other's character speak too.\n\nOnly one voice plays at a time. Everything runs on your own machine by reading what the game already shows; nothing is sent while you play. Optional: if you subscribe to a friend's Dropbox or OneDrive link, the plugin downloads their pack from that service (and nothing else).",
     "ApplicableVersion": "any",
@@ -17,10 +17,10 @@
     ],
     "DalamudApiLevel": 15,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/Historian-90/OuterVoice/releases/download/v1.0.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Historian-90/OuterVoice/releases/download/v1.0.0/latest.zip",
-    "DownloadLinkTesting": "https://github.com/Historian-90/OuterVoice/releases/download/v1.0.0/latest.zip",
-    "LastUpdate": 1796500396,
-    "Changelog": "- **Only when / except chips.** Limit a whole moment, or a single line, to a job, pose, place, time\n  of day, weather, what you're doing, a Moodle or a status, or rule any of them out. For example: a\n  rain line only when sitting, or Duty start except in Kugane. They replace the job box and the idle\n  pose tick boxes on each line.\n- **Job abilities are editable.** Burst window, Big heal, Tank stance, Invulnerability, Enshroud and\n  Song now show **What sets it off** for each job. Add or remove buffs, or add actions (instant ones\n  like Triplecast work), and Reset to go back to the built-in list.\n- New **Job** and **Pose** conditions for moments you make yourself.\n- The job filter is shorter: All, Every job, your current job, and **Jobs...** for the rest.\n- **Friends should update to 1.0.** Older versions ignore chips and edited triggers, so they'd hear\n  your lines in places you ruled out, and your abilities on the built-in buffs only."
+    "DownloadLinkInstall": "https://github.com/Historian-90/OuterVoice/releases/download/v1.0.1/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Historian-90/OuterVoice/releases/download/v1.0.1/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Historian-90/OuterVoice/releases/download/v1.0.1/latest.zip",
+    "LastUpdate": 1796501320,
+    "Changelog": "- The **+ Add a moment** list is gone (it only repeated the list behind it). **+ New moment** now\n  makes your own moment straight away, for example one that plays when you use Manaward.\n- To write for a ready-made moment you haven't used yet, search for it (rain, wipe, Kugane...) or tick\n  **Show empty moments**. Moments with no lines show greyed out."
   }
 ]
